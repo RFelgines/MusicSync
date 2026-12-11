@@ -1,0 +1,10 @@
+[Unit]
+Description=MusicSync : synchronisation des titres likes
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Ecran virtuel : Chrome n'a pas besoin d'un vrai affichage.
+ExecStart=/usr/bin/xvfb-run -a /bin/sh %h/musicsync/musicsync.sh auto
+TimeoutStartSec=2h

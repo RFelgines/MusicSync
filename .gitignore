@@ -1,0 +1,7 @@
+rapports/
+__pycache__/
+*.pyc
+*.log
+*.csv
+.claude/
+.musicsync/
