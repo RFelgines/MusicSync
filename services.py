@@ -72,7 +72,8 @@ def open_login_window() -> None:
 
 def open_browser(playwright):
     return playwright.chromium.launch_persistent_context(
-        str(PROFILE), executable_path=chrome_path(), headless=False, no_viewport=True)
+        str(PROFILE), executable_path=chrome_path(), headless=False, no_viewport=True,
+        chromium_sandbox=True)  # sans cela, Playwright désactive le bac à sable de Chrome
 
 
 def _cookies(context, url: str) -> dict[str, str]:

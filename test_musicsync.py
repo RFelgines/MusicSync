@@ -90,6 +90,10 @@ class Sync(unittest.TestCase):
             self.assertEqual(["new"], [e["candidate"]["id"] for e in plan["add"]])
             self.assertEqual("remplacement à ajouter", plan["unavailable"][0]["status"])
 
+    def test_spreadsheet_formulas_are_neutralised(self):
+        self.assertEqual("'=1+1", musicsync.cell("=1+1"))
+        self.assertEqual("Blue Morning Train", musicsync.cell("Blue Morning Train"))
+
     def test_old_track_removed_only_once_replacement_is_liked(self):
         old, new = t("old", "Blue Morning Train"), t("new", "Blue Morning Train")
 

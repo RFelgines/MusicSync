@@ -1,3 +1,4 @@
+# Unité système, sous un compte dédié. Pas encore essayée : à valider sur la machine.
 [Unit]
 Description=MusicSync : synchronisation des titres likes
 Wants=network-online.target
@@ -5,6 +6,14 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+User=musicsync
+Group=musicsync
+Environment=MUSICSYNC_HOME=/var/lib/musicsync
 # Ecran virtuel : Chrome n'a pas besoin d'un vrai affichage.
-ExecStart=/usr/bin/xvfb-run -a /bin/sh %h/musicsync/musicsync.sh auto
+ExecStart=/usr/bin/xvfb-run -a /bin/sh /opt/musicsync/musicsync.sh auto
 TimeoutStartSec=2h
+UMask=0077
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/musicsync

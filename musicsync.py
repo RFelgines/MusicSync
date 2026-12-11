@@ -13,10 +13,12 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import services
 from matching import SURE, Track, base_words, best, compare, split_title, video_reading
 
 ROOT = Path(__file__).resolve().parent
-REPORTS = ROOT / "rapports"
+# Hors Windows, les rapports vont dans le dossier de données : le code peut rester en lecture seule.
+REPORTS = ROOT / "rapports" if sys.platform == "win32" else services.HOME / "rapports"
 CHECK_FILE = REPORTS / "a_verifier.csv"
 CHECK_FIELDS = ["ajouter", "destination", "titre_origine", "artiste_origine", "origine",
                 "candidat", "artiste_candidat", "raison", "id_candidat"]
@@ -195,6 +197,11 @@ def approved_rows() -> set[tuple[str, str]]:
         return set()
 
 
+def cell(value):
+    """Un titre commençant par = + - @ serait exécuté comme une formule par un tableur."""
+    return "'" + value if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+
+
 def write_reports(plan: dict, libraries: dict[str, list[Track]]) -> str:
     REPORTS.mkdir(exist_ok=True)
     kept = approved_rows()
@@ -202,13 +209,13 @@ def write_reports(plan: dict, libraries: dict[str, list[Track]]) -> str:
         writer = csv.DictWriter(handle, CHECK_FIELDS, delimiter=";")
         writer.writeheader()
         for e in plan["check"]:
-            writer.writerow({
+            writer.writerow({key: cell(value) for key, value in {
                 "ajouter": "oui" if (e["destination"], e["candidate"]["id"]) in kept else "",
                 "destination": e["destination"], "origine": e["origin"],
                 "titre_origine": e["source"]["title"], "artiste_origine": ", ".join(e["source"]["artists"]),
                 "candidat": e["candidate"]["title"], "artiste_candidat": ", ".join(e["candidate"]["artists"]),
                 "raison": e["reason"], "id_candidat": e["candidate"]["id"],
-            })
+            }.items()})
     summary = ["# Aperçu du " + plan["created"], "", "| Service | Likés aujourd'hui | À ajouter | À vérifier | Introuvables |",
                "|---|---|---|---|---|"]
     for service, tracks in libraries.items():
@@ -269,7 +276,7 @@ def apply_plan(plan: dict, backends: dict, libraries: dict, state: Path, limit: 
         save(state / "links.json", links)
         with (state / "journal.csv").open("a", encoding="utf-8-sig", newline="") as handle:
             csv.writer(handle, delimiter=";").writerow(
-                [datetime.now().isoformat(timespec="seconds"), destination, track["id"], line(track)])
+                [datetime.now().isoformat(timespec="seconds"), destination, track["id"], cell(line(track))])
         progress(f"  [{number}/{len(entries)}] {destination} : {line(track)}")
     return done, failed
 
@@ -302,7 +309,7 @@ def remove_replaced(plan: dict, backends: dict, state: Path, approved: set, prog
             done += 1
             with (state / "retraits.csv").open("a", encoding="utf-8-sig", newline="") as handle:
                 csv.writer(handle, delimiter=";").writerow(
-                    [datetime.now().isoformat(timespec="seconds"), service, old["id"], line(old), new["id"], line(new)])
+                    [datetime.now().isoformat(timespec="seconds"), service, old["id"], cell(line(old)), new["id"], cell(line(new))])
             progress(f"  Retiré de {service} : {line(old)} (remplacé par {line(new)})")
     return done, failed
 
@@ -335,7 +342,6 @@ def main() -> int:
 
     from playwright.sync_api import sync_playwright
 
-    import services
 
     state = services.HOME / "state"
     state.mkdir(parents=True, exist_ok=True)
